@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Café Menu</title>
+<style>
+  :root { --bg:#f6f1ea; --card:#fff; --text:#2b1d14; --muted:#7a675a; --accent:#8a4b2a; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#17110d; --card:#241b15; --text:#f3e9df; --muted:#b5a293; --accent:#d9915f; }
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:system-ui, "Segoe UI", Tahoma, sans-serif; line-height:1.6; }
+  main, header { max-width:600px; margin:auto; padding:16px; }
+  header { text-align:center; }
+  h1 { font-size:1.8rem; color:var(--accent); }
+  button { font:inherit; cursor:pointer; border:1px solid var(--accent); background:transparent; color:var(--text); border-radius:20px; padding:6px 16px; white-space:nowrap; }
+  button[aria-pressed="true"] { background:var(--accent); color:var(--bg); }
+  #langs { display:flex; justify-content:center; gap:8px; margin-top:10px; direction:ltr; }
+  nav { position:sticky; top:0; background:var(--bg); display:flex; gap:8px; overflow-x:auto; padding:10px 16px; max-width:600px; margin:auto; }
+  h2 { font-size:1.2rem; margin:8px 0 10px; }
+  section { scroll-margin-top:64px; margin-bottom:20px; }
+  .item { display:flex; justify-content:space-between; align-items:center; gap:12px; background:var(--card); border-radius:14px; padding:14px 16px; margin-bottom:8px; }
+  .price { color:var(--accent); font-weight:700; white-space:nowrap; }
+  footer { text-align:center; color:var(--muted); padding:20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div id="langs">
+    <button data-lang="ku">KU</button>
+    <button data-lang="ar">AR</button>
+    <button data-lang="en">EN</button>
+  </div>
+</header>
+<nav id="tabs"></nav>
+<main id="menu"></main>
+<footer id="footer"></footer>
+
+<script>
+// ============ لێرە دەستکاری بکە ============
+const CAFE = {
+  name:   { ku: "کافێی من", ar: "مقهاي", en: "My Café" },
+  footer: { ku: "بەخێربێیت", ar: "أهلاً وسهلاً", en: "Welcome" },
+  currency: { ku: "د.ع", ar: "د.ع", en: "IQD" }
+};
+
+// هەر بابەتێک: [کوردی, عەرەبی, ئینگلیزی, نرخ]
+const MENU = [
+  { name: ["خواردنەوە گەرمەکان", "المشروبات الساخنة", "Hot Drinks"], items: [
+    ["ئێسپرێسۆ", "إسبريسو", "Espresso", 2500],
+    ["کاپوچینۆ", "كابتشينو", "Cappuccino", 3500],
+    ["چا", "شاي", "Tea", 1000]
+  ]},
+  { name: ["خواردنەوە ساردەکان", "المشروبات الباردة", "Cold Drinks"], items: [
+    ["ئایس لاتێ", "آيس لاتيه", "Iced Latte", 4000],
+    ["شەربەتی پرتەقاڵ", "عصير برتقال", "Orange Juice", 3000]
+  ]},
+  { name: ["شیرینی", "الحلويات", "Desserts"], items: [
+    ["چیزکەیک", "تشيز كيك", "Cheesecake", 4500],
+    ["کێکی شوکولاتە", "كيكة الشوكولاتة", "Chocolate Cake", 4000]
+  ]}
+];
+// ===========================================
+
+const IDX = { ku: 0, ar: 1, en: 2 };
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+function render(lang) {
+  const i = IDX[lang];
+  document.documentElement.lang = lang === "ku" ? "ckb" : lang;
+  document.documentElement.dir = lang === "en" ? "ltr" : "rtl";
+  document.title = CAFE.name[lang];
+  document.getElementById("title").textContent = CAFE.name[lang];
+  document.getElementById("footer").textContent = CAFE.footer[lang];
+
+  const tabs = document.getElementById("tabs");
+  const menu = document.getElementById("menu");
+  tabs.replaceChildren();
+  menu.replaceChildren();
+
+  MENU.forEach((cat, n) => {
+    const tab = el("button", cat.name[i]);
+    tab.onclick = () => document.getElementById("cat" + n).scrollIntoView({ behavior: "smooth" });
+    tabs.append(tab);
+
+    const section = el("section");
+    section.id = "cat" + n;
+    section.append(el("h2", cat.name[i]));
+    cat.items.forEach(item => {
+      const row = el("div", "", "item");
+      row.append(el("span", item[i]), el("span", item[3].toLocaleString("en-US") + " " + CAFE.currency[lang], "price"));
+      section.append(row);
+    });
+    menu.append(section);
+  });
+
+  document.querySelectorAll("#langs button").forEach(b =>
+    b.setAttribute("aria-pressed", b.dataset.lang === lang));
+  try { localStorage.setItem("lang", lang); } catch (e) {}
+}
+
+document.querySelectorAll("#langs button").forEach(b => b.onclick = () => render(b.dataset.lang));
+let saved = "ku";
+try { saved = localStorage.getItem("lang") || "ku"; } catch (e) {}
+render(saved in IDX ? saved : "ku");
+</script>
+</body>
+</html>
